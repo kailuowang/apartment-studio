@@ -12,7 +12,10 @@
     "enabled": true,
     "floor_to_ceiling": true,
     "depth_in": 13.5,
-    "bays": 3,
-    "shelf_heights_ft": [1.75, 3.15, 4.55, 5.95, 7.35]
+    "style": "photo_millwork",
+    "counter_height_ft": 3.0,
+    "bottom_opening_clear_in": 23.2,
+    "shelf_thickness_in": 1.5,
+    "shelf_heights_ft": [5.0625, 6.2775, 7.4925]
   }
 }

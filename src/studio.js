@@ -276,9 +276,26 @@ scene.add(fillLight);
 
 // Clipping plane for Wall Cutaway Slice
 const slicePlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 9.0 * FT_TO_M + 0.05);
-const clippableNodes = new Set(['Walls_Main', 'Window_Frames', 'Windows_Glass', 'Doors', 'Fixtures_DiningShelf']);
+const clippableNodes = new Set([
+  'Walls_Main',
+  'Window_Frames',
+  'Windows_Glass',
+  'Doors',
+  'Fixtures_DiningShelf',
+  'Fixtures_DiningShelfOak',
+  'Fixtures_DiningShelfBrass',
+  'Fixtures_DiningShelfLed',
+]);
 const clippableMaterials = [];
-const heightScalableNodes = new Set(['Walls_Main', 'Window_Frames', 'Windows_Glass', 'Fixtures_DiningShelf']);
+const heightScalableNodes = new Set([
+  'Walls_Main',
+  'Window_Frames',
+  'Windows_Glass',
+  'Fixtures_DiningShelf',
+  'Fixtures_DiningShelfOak',
+  'Fixtures_DiningShelfBrass',
+  'Fixtures_DiningShelfLed',
+]);
 const nodeRefs = {};
 
 // Apartment root & overlays

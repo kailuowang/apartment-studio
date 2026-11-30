@@ -70,3 +70,27 @@ Kd 0.1800 0.1900 0.2100
 Ka 0.0450 0.0475 0.0525
 d 1.0000
 illum 2
+
+newmtl DiningCabinetWhite
+Kd 0.9100 0.8900 0.8600
+Ka 0.2275 0.2225 0.2150
+d 1.0000
+illum 2
+
+newmtl NaturalOak
+Kd 0.7600 0.6300 0.4700
+Ka 0.1900 0.1575 0.1175
+d 1.0000
+illum 2
+
+newmtl BrushedBrass
+Kd 0.7800 0.6300 0.3200
+Ka 0.1950 0.1575 0.0800
+d 1.0000
+illum 2
+
+newmtl WarmShelfLed
+Kd 1.0000 0.9500 0.8400
+Ka 0.2500 0.2375 0.2100
+d 1.0000
+illum 2

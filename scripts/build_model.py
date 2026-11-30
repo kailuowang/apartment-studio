@@ -771,6 +771,9 @@ def build_fixtures(
     glass_mesh: MeshBuilder,
     dark_metal_mesh: MeshBuilder,
     shelf_mesh: MeshBuilder,
+    shelf_oak_mesh: MeshBuilder,
+    shelf_brass_mesh: MeshBuilder,
+    shelf_led_mesh: MeshBuilder,
     anchors: dict[str, Any],
 ) -> list[dict[str, Any]]:
     """Build exact-footprint 3D fixed kitchen, bath, laundry, and built-in shelf fixtures."""
@@ -832,36 +835,96 @@ def build_fixtures(
     steel_mesh.add_cylinder_y(px_to_m_x(272), px_to_m_z(sink_ym), ft_to_m(3.04), ft_to_m(3.9), ft_to_m(0.06), 10)
     meta.append({"name": "Kitchen Sink + DW", "px": [269, round(sink_z0, 2), 295, 444], "y_ft": [0.0, 3.0]})
 
-    # --- Dining Built-In Floor-to-Ceiling Shelf (between West columns) ---
+    # --- Dining Built-In Floor-to-Ceiling Millwork Shelf (between West columns) ---
     if shelf_cfg.get("enabled", False):
         sx0 = 100.15
-        sx1 = x_shelf_front - 0.15
+        sx_max = x_shelf_front - 0.15
         sz0 = 297.15
         sz1 = 428.85
-        bays = max(1, int(shelf_cfg.get("bays", 3)))
-        shelf_heights = [float(v) for v in shelf_cfg.get("shelf_heights_ft", [1.75, 3.15, 4.55, 5.95, 7.35])]
+        shelf_heights = [float(v) for v in shelf_cfg.get("shelf_heights_ft", [5.0625, 6.2775, 7.4925])]
+        shelf_half_t = float(shelf_cfg.get("shelf_thickness_in", 1.5)) / 24.0
         top_ft = CEILING_FT - 0.005 if shelf_cfg.get("floor_to_ceiling", True) else min(CEILING_FT - 0.005, float(shelf_cfg.get("height_ft", CEILING_FT)))
-        plinth_top = 0.35
-        crown_bot = top_ft - 0.295
+        plinth_top = 0.375
+        door_y0 = 0.385
+        door_y1 = 2.870
+        rail_y0 = 2.880
+        rail_y1 = 3.000
+        crown_bot = top_ft - 0.275  # 8.720 ft at 9'-0" ceiling
 
-        # Back panel, bottom plinth, and top crown fascia (disjoint in X and Y)
-        shelf_mesh.add_box_px(sx0, 0.005, sz0, 100.95, top_ft, sz1)
-        shelf_mesh.add_box_px(101.0, 0.005, sz0, sx1, plinth_top, sz1)
-        shelf_mesh.add_box_px(101.0, crown_bot, sz0, sx1, top_ft, sz1)
+        sx_carcass = sx_max - 1.40
+        sx_frame_front = sx_max - 0.55
+        sx_door_back = sx_carcass + 0.06
+        sx_door_front = sx_frame_front - 0.05
+        sx_pull_back = sx_door_front + 0.05
+        sx_pull_front = sx_max
 
-        # Vertical outer & bay-divider panels
-        panel_t = 1.0
-        centers = [sz0 + panel_t * 0.5 + i * ((sz1 - sz0 - panel_t) / bays) for i in range(bays + 1)]
-        for c in centers:
-            shelf_mesh.add_box_px(101.0, plinth_top + 0.005, c - panel_t * 0.5, sx1, crown_bot - 0.005, c + panel_t * 0.5)
+        # Z layout: 4 equal door-pair bays (North tall cabinet, 2-bay center oak niche, South tall cabinet)
+        # Outer white end stiles: [297.15..298.15] and [427.85..428.85]
+        # Full-height niche divider stiles: [329.90..330.80] and [395.20..396.10]
+        # Lower-only center divider stile: [362.55..363.45]
+        z_bay0 = (sz0 + 1.05, 329.85)
+        z_bay1 = (330.85, 362.50)
+        z_bay2 = (363.50, 395.15)
+        z_bay3 = (396.15, sz1 - 1.05)
+        z_niche = (330.85, 395.15)
 
-        # Horizontal shelves inside each bay
-        for b in range(bays):
-            bz0 = centers[b] + panel_t * 0.5 + 0.04
-            bz1 = centers[b + 1] - panel_t * 0.5 - 0.04
-            for sh_ft in shelf_heights:
-                if plinth_top + 0.06 < sh_ft < crown_bot - 0.06:
-                    shelf_mesh.add_box_px(101.0, sh_ft - 0.045, bz0, sx1 - 0.2, sh_ft + 0.045, bz1)
+        # 1. White painted millwork carcass, plinth, crown, stiles, rails & closed doors (Fixtures_DiningShelf)
+        shelf_mesh.add_box_px(101.0, 0.005, sz0, sx_frame_front, plinth_top, sz1)
+        shelf_mesh.add_box_px(101.0, crown_bot, sz0, sx_frame_front, top_ft, sz1)
+
+        # Non-overlapping white back panels (clear of oak niche backpanel)
+        shelf_mesh.add_box_px(sx0, 0.005, sz0, 100.95, 2.995, sz1)
+        shelf_mesh.add_box_px(sx0, 3.000, sz0, 100.95, top_ft, 330.80)
+        shelf_mesh.add_box_px(sx0, 3.000, 395.20, 100.95, top_ft, sz1)
+        shelf_mesh.add_box_px(sx0, crown_bot, z_niche[0], 100.95, top_ft, z_niche[1])
+
+        # Vertical outer & niche-divider stiles
+        for zs0, zs1 in [(sz0, sz0 + 1.0), (329.90, 330.80), (395.20, 396.10), (sz1 - 1.0, sz1)]:
+            shelf_mesh.add_box_px(101.0, plinth_top + 0.005, zs0, sx_frame_front, crown_bot - 0.005, zs1)
+        # Lower-only center divider stile between the two center door pairs
+        shelf_mesh.add_box_px(101.0, plinth_top + 0.005, 362.55, sx_frame_front, rail_y0 - 0.005, 363.45)
+
+        # Horizontal white counter rail (split cleanly between full-height stiles)
+        for zr0, zr1 in [z_bay0, z_niche, z_bay3]:
+            shelf_mesh.add_box_px(101.0, rail_y0, zr0, sx_frame_front, rail_y1, zr1)
+
+        # 4 lower closed cabinet boxes + 8 inset doors + 8 paired brass vertical pill pulls
+        for bz0, bz1 in [z_bay0, z_bay1, z_bay2, z_bay3]:
+            shelf_mesh.add_box_px(101.0, door_y0, bz0, sx_carcass, door_y1, bz1)
+            mid = 0.5 * (bz0 + bz1)
+            shelf_mesh.add_box_px(sx_door_back, door_y0, bz0 + 0.15, sx_door_front, door_y1, mid - 0.125)
+            shelf_mesh.add_box_px(sx_door_back, door_y0, mid + 0.125, sx_door_front, door_y1, bz1 - 0.15)
+            shelf_brass_mesh.add_box_px(sx_pull_back, 2.20, mid - 1.55, sx_pull_front, 2.70, mid - 1.00)
+            shelf_brass_mesh.add_box_px(sx_pull_back, 2.20, mid + 1.00, sx_pull_front, 2.70, mid + 1.55)
+
+        # 2 tall side upper closed cabinets (North & South) + tall inset doors + brass pulls
+        tall_y0 = rail_y1 + 0.010
+        tall_y1 = crown_bot - 0.010
+        for bz0, bz1 in [z_bay0, z_bay3]:
+            shelf_mesh.add_box_px(101.0, tall_y0, bz0, sx_carcass, tall_y1, bz1)
+            shelf_mesh.add_box_px(sx_door_back, tall_y0, bz0 + 0.15, sx_door_front, tall_y1, bz1 - 0.15)
+        shelf_brass_mesh.add_box_px(sx_pull_back, 3.22, 327.60, sx_pull_front, 3.87, 328.20)
+        shelf_brass_mesh.add_box_px(sx_pull_back, 3.22, 397.80, sx_pull_front, 3.87, 398.40)
+
+        # 2. Recessed warm natural oak shelving niche (Fixtures_DiningShelfOak)
+        oak_x1 = sx_frame_front - 0.10
+        shelf_oak_mesh.add_box_px(sx0, 3.005, z_niche[0], 101.10, crown_bot - 0.005, z_niche[1])
+        shelf_oak_mesh.add_box_px(101.15, 3.005, z_niche[0] + 0.05, oak_x1, 3.070, z_niche[1] - 0.05)
+        shelf_oak_mesh.add_box_px(101.15, 8.645, z_niche[0] + 0.05, oak_x1, 8.710, z_niche[1] - 0.05)
+        shelf_oak_mesh.add_box_px(101.15, 3.075, z_niche[0] + 0.05, oak_x1, 8.640, z_niche[0] + 0.60)
+        shelf_oak_mesh.add_box_px(101.15, 3.075, z_niche[1] - 0.60, oak_x1, 8.640, z_niche[1] - 0.05)
+
+        # 3 floating oak shelves (1.5" thick) + recessed warm under-shelf LED light strips
+        sh_z0 = z_niche[0] + 0.65
+        sh_z1 = z_niche[1] - 0.65
+        for sh_ft in shelf_heights:
+            sh_bot = sh_ft - shelf_half_t
+            sh_top = sh_ft + shelf_half_t
+            if 3.15 < sh_bot and sh_top < 8.60:
+                shelf_oak_mesh.add_box_px(101.15, sh_bot, sh_z0, sx_frame_front - 0.35, sh_top, sh_z1)
+                shelf_led_mesh.add_box_px(104.0, sh_bot - 0.020, sh_z0 + 0.15, 104.45, sh_bot - 0.005, sh_z1 - 0.15)
+        # Top under-ceiling niche LED strip
+        shelf_led_mesh.add_box_px(104.0, 8.625, sh_z0 + 0.15, 104.45, 8.640, sh_z1 - 0.15)
 
         meta.append({"name": "Dining Built-In Shelf (Floor-to-Ceiling)", "px": [100, 297, x_shelf_front, 429], "y_ft": [0.0, CEILING_FT]})
 
@@ -1252,6 +1315,10 @@ def main() -> None:
         {"name": "BrushedSteel", "pbrMetallicRoughness": {"baseColorFactor": [0.74, 0.76, 0.78, 1.0], "metallicFactor": 0.75, "roughnessFactor": 0.32}},
         {"name": "PorcelainWhite", "pbrMetallicRoughness": {"baseColorFactor": [0.97, 0.97, 0.98, 1.0], "metallicFactor": 0.0, "roughnessFactor": 0.22}},
         {"name": "DarkMetal", "pbrMetallicRoughness": {"baseColorFactor": [0.18, 0.19, 0.21, 1.0], "metallicFactor": 0.6, "roughnessFactor": 0.42}},
+        {"name": "DiningCabinetWhite", "pbrMetallicRoughness": {"baseColorFactor": [0.91, 0.89, 0.86, 1.0], "metallicFactor": 0.0, "roughnessFactor": 0.58}},
+        {"name": "NaturalOak", "pbrMetallicRoughness": {"baseColorFactor": [0.76, 0.63, 0.47, 1.0], "metallicFactor": 0.0, "roughnessFactor": 0.52}},
+        {"name": "BrushedBrass", "pbrMetallicRoughness": {"baseColorFactor": [0.78, 0.63, 0.32, 1.0], "metallicFactor": 0.82, "roughnessFactor": 0.30}},
+        {"name": "WarmShelfLed", "pbrMetallicRoughness": {"baseColorFactor": [1.0, 0.95, 0.84, 1.0], "metallicFactor": 0.0, "roughnessFactor": 0.40}, "emissiveFactor": [0.65, 0.55, 0.38]},
     ]
     mat_idx = {m["name"]: i for i, m in enumerate(materials)}
 
@@ -1265,7 +1332,10 @@ def main() -> None:
     railing_metal_mesh = MeshBuilder("Balcony_Railings", "DarkMetal", mat_idx["DarkMetal"])
     railing_glass_mesh = MeshBuilder("Balcony_Glass", "GlassPane", mat_idx["GlassPane"])
     cabinet_wood_mesh = MeshBuilder("Fixtures_Cabinets", "CabinetWood", mat_idx["CabinetWood"])
-    dining_shelf_mesh = MeshBuilder("Fixtures_DiningShelf", "CabinetWood", mat_idx["CabinetWood"])
+    dining_shelf_mesh = MeshBuilder("Fixtures_DiningShelf", "DiningCabinetWhite", mat_idx["DiningCabinetWhite"])
+    dining_shelf_oak_mesh = MeshBuilder("Fixtures_DiningShelfOak", "NaturalOak", mat_idx["NaturalOak"])
+    dining_shelf_brass_mesh = MeshBuilder("Fixtures_DiningShelfBrass", "BrushedBrass", mat_idx["BrushedBrass"])
+    dining_shelf_led_mesh = MeshBuilder("Fixtures_DiningShelfLed", "WarmShelfLed", mat_idx["WarmShelfLed"])
     counter_stone_mesh = MeshBuilder("Fixtures_Counters", "CounterStone", mat_idx["CounterStone"])
     steel_mesh = MeshBuilder("Fixtures_Steel", "BrushedSteel", mat_idx["BrushedSteel"])
     porcelain_mesh = MeshBuilder("Fixtures_Porcelain", "PorcelainWhite", mat_idx["PorcelainWhite"])
@@ -1317,6 +1387,9 @@ def main() -> None:
         win_glass_mesh,
         dark_metal_mesh,
         dining_shelf_mesh,
+        dining_shelf_oak_mesh,
+        dining_shelf_brass_mesh,
+        dining_shelf_led_mesh,
         anchors,
     )
 
@@ -1332,6 +1405,9 @@ def main() -> None:
         railing_glass_mesh,
         cabinet_wood_mesh,
         dining_shelf_mesh,
+        dining_shelf_oak_mesh,
+        dining_shelf_brass_mesh,
+        dining_shelf_led_mesh,
         counter_stone_mesh,
         steel_mesh,
         porcelain_mesh,
